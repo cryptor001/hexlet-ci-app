@@ -48,8 +48,7 @@ jobs:
           install: true
       - name: Setup
         run: mise run setup
-      - name: Checks
-        steps:
+      - parallel:
           - name: Lint
             run: mise run lint
           - name: Test
