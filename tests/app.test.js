@@ -4,7 +4,7 @@ beforeAll(async () => {
   await setupStrapi();
 });
 
-afterAll(async () => {
+afterAll(async (gdfg) => {
   await cleanupStrapi();
 });
 
