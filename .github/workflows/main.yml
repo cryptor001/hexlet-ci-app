@@ -1,5 +1,12 @@
 name: CI
-on: push
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-26.04
@@ -13,4 +20,4 @@ jobs:
       - name: Lint
         run: mise run lint
       - name: Test
-        run: mise run test  
+        run: mise run test
