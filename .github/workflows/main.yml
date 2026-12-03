@@ -83,4 +83,3 @@ jobs:
           echo "Got response: $RESPONSE"
           test "$RESPONSE" = "wrong"
       - cancel: server
-        if: always()
