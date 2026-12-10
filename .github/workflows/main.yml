@@ -41,3 +41,23 @@ jobs:
         run: mise run test
       - run: mise run lint
       - wait: tests
+
+  server-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - uses: jdx/mise-action@v2.4.4
+      - id: server
+        background: true
+        run: mise run serve-demo
+      - name: Wait for server
+        run: |
+          for i in $(seq 1 15); do
+            curl -sf http://127.0.0.1:3000 && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Check response
+        run: test "$(curl -s http://127.0.0.1:3000)" = "ready"
+      - if: always()
+        cancel: server
