@@ -1,12 +1,17 @@
 name: CI
-on: [push]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
       - run: mise run setup
       - run: mise run lint
       - run: mise run test
