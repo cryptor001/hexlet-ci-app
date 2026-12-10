@@ -79,5 +79,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [lint, test, inspect-report]
+    if: ${{ always() }}
     steps:
-      - run: echo "All checks passed"
+      - name: Check required jobs
+        run: |
+          test "${{ needs.lint.result }}" = "success"
+          test "${{ needs.test.result }}" = "success"
+          echo "All checks passed"
