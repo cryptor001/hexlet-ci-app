@@ -19,20 +19,21 @@ jobs:
       - run: mise run lint
 
   test:
-    runs-on: ubuntu-latest
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.report-name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
-      - id: report-meta
-        run: echo "report-name=test-report" >> "$GITHUB_OUTPUT"
       - run: mise run setup
       - run: mise run test
       - uses: actions/upload-artifact@v4.6.2
         if: ${{ !cancelled() }}
         with:
-          name: ${{ steps.report-meta.outputs.report-name }}
+          name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
           retention-days: 7
           if-no-files-found: error
@@ -44,12 +45,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4.3.0
         with:
-          name: ${{ needs.test.outputs.report-name }}
-          path: downloaded-report
-      - name: Check non-empty XML
+          pattern: test-report-*
+          path: downloaded-reports
+      - name: Verify both XML reports
         run: |
-          test -s downloaded-report/test-results.xml
-          cat downloaded-report/test-results.xml
+          ls -la downloaded-reports/
+          test -s downloaded-reports/test-report-ubuntu-24.04/test-results.xml
+          test -s downloaded-reports/test-report-ubuntu-26.04/test-results.xml
 
   verify:
     name: CI result
