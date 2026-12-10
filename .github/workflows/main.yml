@@ -6,22 +6,43 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  CHECK_LABEL: workflow-default
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Print workflow env
+        run: echo "Label: $CHECK_LABEL | Workflow: $GITHUB_WORKFLOW"
+      - name: Override env in step
+        env:
+          CHECK_LABEL: step-override
+        run: echo "Overridden label: $CHECK_LABEL"
+      - name: Check restored env
+        run: echo "Restored label: $CHECK_LABEL"
+      - name: Manual dispatch info
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "Triggered manually via workflow_dispatch"
+      - name: Print repository variable
+        env:
+          CI_LABEL: ${{ vars.CI_LABEL || 'training' }}
+        run: echo "CI_LABEL is $CI_LABEL"
       - run: mise run setup
       - run: mise run lint
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
       - run: mise run setup
       - run: mise run test
+      - name: Test failure diagnostics
+        if: ${{ failure() }}
+        run: echo "Tests failed! Check logs and test assertions."
 
   verify:
     name: CI result
