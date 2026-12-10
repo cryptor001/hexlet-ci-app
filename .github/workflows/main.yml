@@ -13,8 +13,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
+      - uses: actions/checkout@v4.4.0
+      - uses: jdx/mise-action@v2.4.4
       - name: Check secret on manual run
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -28,15 +28,15 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf 'PR title: %s\n' "$PR_TITLE"
+        run: "printf 'PR title: %s\\n' \"$PR_TITLE\""
       - run: mise run setup
       - run: mise run lint
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
+      - uses: actions/checkout@v4.4.0
+      - uses: jdx/mise-action@v2.4.4
       - run: mise run setup
       - run: mise run test
 
