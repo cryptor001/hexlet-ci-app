@@ -20,15 +20,40 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    outputs:
+      report-name: ${{ steps.report-meta.outputs.report-name }}
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
+      - id: report-meta
+        run: echo "report-name=test-report" >> "$GITHUB_OUTPUT"
       - run: mise run setup
       - run: mise run test
+      - uses: actions/upload-artifact@v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ steps.report-meta.outputs.report-name }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  inspect-report:
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: ${{ needs.test.outputs.report-name }}
+          path: downloaded-report
+      - name: Check non-empty XML
+        run: |
+          test -s downloaded-report/test-results.xml
+          cat downloaded-report/test-results.xml
 
   verify:
     name: CI result
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, inspect-report]
     steps:
       - run: echo "All checks passed"
