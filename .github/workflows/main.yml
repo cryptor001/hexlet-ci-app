@@ -29,3 +29,13 @@ jobs:
     needs: [lint, test]
     steps:
       - run: echo "All checks passed"
+
+  parallel-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - uses: jdx/mise-action@v2.4.4
+      - run: mise run setup
+      - parallel:
+          - run: mise run lint
+          - run: mise run test
