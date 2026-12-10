@@ -59,5 +59,4 @@ jobs:
           exit 1
       - name: Check response
         run: test "$(curl -s http://127.0.0.1:3000)" = "wrong"
-      - if: always()
-        cancel: server
+      - cancel: server
