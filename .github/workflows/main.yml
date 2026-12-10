@@ -9,9 +9,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
@@ -20,6 +25,7 @@ jobs:
 
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -32,6 +38,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
+      - name: Get pnpm store path
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4.3.0
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
       - run: mise run setup
       - name: Run tests (${{ matrix.label }})
         run: mise run test
@@ -45,6 +61,7 @@ jobs:
 
   inspect-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [test]
     if: ${{ !cancelled() }}
     steps:
@@ -60,6 +77,7 @@ jobs:
   verify:
     name: CI result
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [lint, test, inspect-report]
     steps:
       - run: echo "All checks passed"
