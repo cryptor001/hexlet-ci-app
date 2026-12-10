@@ -20,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
+        with:
+          cache: false
       - run: mise run setup
       - run: mise run lint
 
@@ -38,6 +40,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
+        with:
+          cache: false
       - name: Get pnpm store path
         id: pnpm-cache
         shell: bash
