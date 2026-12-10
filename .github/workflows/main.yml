@@ -6,9 +6,17 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
@@ -16,17 +24,62 @@ jobs:
       - run: mise run lint
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: Ubuntu 24.04
+          - os: ubuntu-26.04
+            label: Ubuntu 26.04
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
+      - name: Get pnpm store path
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4.3.0
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
       - run: mise run setup
-      - run: mise run test
+      - name: Run tests (${{ matrix.label }})
+        run: mise run test
+      - uses: actions/upload-artifact@v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-report-${{ matrix.os }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  inspect-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [test]
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          pattern: test-report-*
+          path: downloaded-reports
+      - name: Verify both XML reports
+        run: |
+          test -s downloaded-reports/test-report-ubuntu-24.04/test-results.xml
+          test -s downloaded-reports/test-report-ubuntu-26.04/test-results.xml
 
   verify:
     name: CI result
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    timeout-minutes: 5
+    needs: [lint, test, inspect-report]
+    if: ${{ always() }}
     steps:
       - run: echo "All checks passed"
 

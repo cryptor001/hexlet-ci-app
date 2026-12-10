@@ -47,3 +47,5 @@ This repository is created and maintained by the team and the community of Hexle
 CI training
 CI training
 Ignore paths check
+Commit 1
+Commit 2
